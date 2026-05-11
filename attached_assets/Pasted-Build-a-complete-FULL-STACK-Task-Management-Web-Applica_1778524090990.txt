@@ -1,0 +1,194 @@
+Build a complete FULL-STACK Task Management Web Application called “TaskFlow Pro” using modern technologies and generate the ENTIRE project automatically with proper folder structure, responsive UI, backend APIs, authentication, and database integration.
+
+TECH STACK:
+Frontend:
+- React + Vite
+- Tailwind CSS
+- React Router DOM
+- Axios
+- Lucide React Icons
+
+Backend:
+- Node.js
+- Express.js
+- MongoDB with Mongoose
+- JWT Authentication
+- bcryptjs
+- dotenv
+- cors
+
+Optional:
+- Socket.io for real-time updates
+
+PROJECT REQUIREMENTS:
+
+1. AUTHENTICATION SYSTEM
+Create complete user authentication:
+- User Registration
+- User Login
+- Logout
+- JWT token authentication
+- Password hashing
+- Protected routes
+- Store token in localStorage
+- Form validation
+- Proper error handling
+- Auto redirect after login
+
+2. TASK MANAGEMENT FEATURES
+Implement full CRUD operations:
+- Create task
+- Edit task
+- Delete task
+- Update task status
+- Mark completed/pending
+- Add title
+- Add description
+- Add due date
+- Add priority:
+  - Low
+  - Medium
+  - High
+- Add category/tags
+- Search tasks
+- Filter tasks
+- Sort tasks
+
+3. DASHBOARD
+Create a modern dashboard with:
+- Sidebar navigation
+- Top navbar
+- Task statistics cards
+- Completed tasks count
+- Pending tasks count
+- Progress section
+- Recent tasks section
+- Responsive layout
+
+4. PAGES REQUIRED
+Generate all pages:
+- Landing Page
+- Login Page
+- Register Page
+- Dashboard
+- All Tasks Page
+- Completed Tasks Page
+- Pending Tasks Page
+- Profile Page
+- Settings Page
+- 404 Not Found Page
+
+5. UI/UX DESIGN
+Design should be modern and premium:
+- Fully responsive
+- Mobile friendly
+- Smooth animations
+- Gradient buttons
+- Glassmorphism cards
+- Loading spinners
+- Toast notifications
+- Empty state UI
+- Dark/light mode toggle
+- Attractive modern colors
+
+6. BACKEND API
+Create REST APIs using Express:
+AUTH ROUTES:
+- POST /api/auth/register
+- POST /api/auth/login
+
+TASK ROUTES:
+- GET /api/tasks
+- POST /api/tasks
+- PUT /api/tasks/:id
+- DELETE /api/tasks/:id
+
+USER ROUTES:
+- GET /api/users/profile
+
+7. DATABASE MODELS
+
+USER MODEL:
+- name
+- email
+- password
+- avatar
+- timestamps
+
+TASK MODEL:
+- title
+- description
+- status
+- priority
+- dueDate
+- category
+- createdBy
+- timestamps
+
+8. PROJECT STRUCTURE
+Create professional folder structure:
+
+root
+ ├── client
+ ├── server
+ ├── components
+ ├── pages
+ ├── routes
+ ├── models
+ ├── controllers
+ ├── middleware
+ ├── context
+ ├── hooks
+ ├── services
+ ├── utils
+
+9. IMPORTANT REQUIREMENTS
+- Generate COMPLETE code for all files
+- Create package.json files
+- Add README.md
+- Add .env.example
+- Add MongoDB connection setup
+- Use async/await
+- Add reusable components
+- Avoid duplicate code
+- Fix all import/export errors
+- Ensure all routes work properly
+- Ensure application runs without errors
+- Use modern React hooks
+- Use Tailwind utility classes properly
+- Add proper loading and error states
+- Use Axios for API calls
+- Use protected routes correctly
+
+10. BONUS FEATURES
+If possible also add:
+- Drag and drop Kanban board
+- Real-time updates using Socket.io
+- Task analytics charts
+- Notifications system
+- Calendar view
+- Team collaboration
+- File attachments
+
+11. FINAL OUTPUT
+Generate:
+- Complete frontend code
+- Complete backend code
+- Folder structure
+- Responsive UI
+- Database integration
+- API integration
+- Authentication system
+- README with setup instructions
+
+12. VERY IMPORTANT
+- Do NOT leave placeholder code
+- Do NOT leave incomplete components
+- Do NOT generate broken imports
+- Ensure npm install works properly
+- Ensure npm run dev works properly
+- Ensure backend and frontend connect correctly
+- Ensure responsive design works on mobile and desktop
+- Generate production-ready clean code
+
+The final project should look like a professional SaaS application similar to Trello or Asana with beautiful UI and smooth user experience.
