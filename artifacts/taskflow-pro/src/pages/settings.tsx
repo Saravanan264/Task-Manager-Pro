@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Moon, Sun, Monitor, LogOut, Shield, Bell } from "lucide-react";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/components/theme-provider";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

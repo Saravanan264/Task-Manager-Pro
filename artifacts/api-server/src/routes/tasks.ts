@@ -80,18 +80,15 @@ router.get("/tasks", async (req, res): Promise<void> => {
     return;
   }
 
-  const { status, priority, category, search, sortBy, sortOrder } = parsed.data;
+  const { status, priority, search, sortBy, sortOrder } = parsed.data;
 
   const conditions = [eq(tasksTable.userId, req.user.id)];
 
-  if (status && status !== "all") {
+  if (status) {
     conditions.push(eq(tasksTable.status, status));
   }
   if (priority) {
     conditions.push(eq(tasksTable.priority, priority));
-  }
-  if (category) {
-    conditions.push(eq(tasksTable.category, category));
   }
   if (search) {
     conditions.push(ilike(tasksTable.title, `%${search}%`));

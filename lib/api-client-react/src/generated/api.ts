@@ -17,22 +17,20 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  AuthUserEnvelope,
-  BeginBrowserLoginParams,
+  AuthResponse,
+  AuthUser,
+  CreateTaskBody,
   ErrorEnvelope,
   GetRecentTasksParams,
-  HandleBrowserLoginCallbackParams,
   HealthStatus,
   ListTasksParams,
-  LogoutSuccess,
-  MobileTokenExchangeRequest,
-  MobileTokenExchangeSuccess,
+  LoginBody,
+  RegisterBody,
   Task,
-  TaskInput,
   TaskStats,
-  TaskUpdate,
+  UpdateTaskBody,
+  UpdateUserProfileBody,
   UserProfile,
-  UserProfileUpdate,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -120,395 +118,42 @@ export function useHealthCheck<
 }
 
 /**
- * @summary Get the currently authenticated user
+ * @summary Register a new user with email and password
  */
-export const getGetCurrentAuthUserUrl = () => {
-  return `/api/auth/user`;
+export const getRegisterUserUrl = () => {
+  return `/api/auth/register`;
 };
 
-export const getCurrentAuthUser = async (
+export const registerUser = async (
+  registerBody: RegisterBody,
   options?: RequestInit,
-): Promise<AuthUserEnvelope> => {
-  return customFetch<AuthUserEnvelope>(getGetCurrentAuthUserUrl(), {
+): Promise<AuthResponse> => {
+  return customFetch<AuthResponse>(getRegisterUserUrl(), {
     ...options,
-    method: "GET",
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(registerBody),
   });
 };
 
-export const getGetCurrentAuthUserQueryKey = () => {
-  return [`/api/auth/user`] as const;
-};
-
-export const getGetCurrentAuthUserQueryOptions = <
-  TData = Awaited<ReturnType<typeof getCurrentAuthUser>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getCurrentAuthUser>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetCurrentAuthUserQueryKey();
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getCurrentAuthUser>>
-  > = ({ signal }) => getCurrentAuthUser({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getCurrentAuthUser>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetCurrentAuthUserQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getCurrentAuthUser>>
->;
-export type GetCurrentAuthUserQueryError = ErrorType<unknown>;
-
-/**
- * @summary Get the currently authenticated user
- */
-
-export function useGetCurrentAuthUser<
-  TData = Awaited<ReturnType<typeof getCurrentAuthUser>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getCurrentAuthUser>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetCurrentAuthUserQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Start the browser OIDC login flow
- */
-export const getBeginBrowserLoginUrl = (params?: BeginBrowserLoginParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : value.toString());
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/api/login?${stringifiedParams}`
-    : `/api/login`;
-};
-
-export const beginBrowserLogin = async (
-  params?: BeginBrowserLoginParams,
-  options?: RequestInit,
-): Promise<unknown> => {
-  return customFetch<unknown>(getBeginBrowserLoginUrl(params), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getBeginBrowserLoginQueryKey = (
-  params?: BeginBrowserLoginParams,
-) => {
-  return [`/api/login`, ...(params ? [params] : [])] as const;
-};
-
-export const getBeginBrowserLoginQueryOptions = <
-  TData = Awaited<ReturnType<typeof beginBrowserLogin>>,
-  TError = ErrorType<void>,
->(
-  params?: BeginBrowserLoginParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof beginBrowserLogin>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getBeginBrowserLoginQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof beginBrowserLogin>>
-  > = ({ signal }) => beginBrowserLogin(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof beginBrowserLogin>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type BeginBrowserLoginQueryResult = NonNullable<
-  Awaited<ReturnType<typeof beginBrowserLogin>>
->;
-export type BeginBrowserLoginQueryError = ErrorType<void>;
-
-/**
- * @summary Start the browser OIDC login flow
- */
-
-export function useBeginBrowserLogin<
-  TData = Awaited<ReturnType<typeof beginBrowserLogin>>,
-  TError = ErrorType<void>,
->(
-  params?: BeginBrowserLoginParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof beginBrowserLogin>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getBeginBrowserLoginQueryOptions(params, options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Complete the browser OIDC login flow
- */
-export const getHandleBrowserLoginCallbackUrl = (
-  params?: HandleBrowserLoginCallbackParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : value.toString());
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/api/callback?${stringifiedParams}`
-    : `/api/callback`;
-};
-
-export const handleBrowserLoginCallback = async (
-  params?: HandleBrowserLoginCallbackParams,
-  options?: RequestInit,
-): Promise<unknown> => {
-  return customFetch<unknown>(getHandleBrowserLoginCallbackUrl(params), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getHandleBrowserLoginCallbackQueryKey = (
-  params?: HandleBrowserLoginCallbackParams,
-) => {
-  return [`/api/callback`, ...(params ? [params] : [])] as const;
-};
-
-export const getHandleBrowserLoginCallbackQueryOptions = <
-  TData = Awaited<ReturnType<typeof handleBrowserLoginCallback>>,
-  TError = ErrorType<void>,
->(
-  params?: HandleBrowserLoginCallbackParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof handleBrowserLoginCallback>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getHandleBrowserLoginCallbackQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof handleBrowserLoginCallback>>
-  > = ({ signal }) =>
-    handleBrowserLoginCallback(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof handleBrowserLoginCallback>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type HandleBrowserLoginCallbackQueryResult = NonNullable<
-  Awaited<ReturnType<typeof handleBrowserLoginCallback>>
->;
-export type HandleBrowserLoginCallbackQueryError = ErrorType<void>;
-
-/**
- * @summary Complete the browser OIDC login flow
- */
-
-export function useHandleBrowserLoginCallback<
-  TData = Awaited<ReturnType<typeof handleBrowserLoginCallback>>,
-  TError = ErrorType<void>,
->(
-  params?: HandleBrowserLoginCallbackParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof handleBrowserLoginCallback>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getHandleBrowserLoginCallbackQueryOptions(
-    params,
-    options,
-  );
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Clear the session and begin OIDC logout
- */
-export const getLogoutBrowserSessionUrl = () => {
-  return `/api/logout`;
-};
-
-export const logoutBrowserSession = async (
-  options?: RequestInit,
-): Promise<unknown> => {
-  return customFetch<unknown>(getLogoutBrowserSessionUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getLogoutBrowserSessionQueryKey = () => {
-  return [`/api/logout`] as const;
-};
-
-export const getLogoutBrowserSessionQueryOptions = <
-  TData = Awaited<ReturnType<typeof logoutBrowserSession>>,
-  TError = ErrorType<void>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof logoutBrowserSession>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getLogoutBrowserSessionQueryKey();
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof logoutBrowserSession>>
-  > = ({ signal }) => logoutBrowserSession({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof logoutBrowserSession>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type LogoutBrowserSessionQueryResult = NonNullable<
-  Awaited<ReturnType<typeof logoutBrowserSession>>
->;
-export type LogoutBrowserSessionQueryError = ErrorType<void>;
-
-/**
- * @summary Clear the session and begin OIDC logout
- */
-
-export function useLogoutBrowserSession<
-  TData = Awaited<ReturnType<typeof logoutBrowserSession>>,
-  TError = ErrorType<void>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof logoutBrowserSession>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getLogoutBrowserSessionQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Exchange a mobile OIDC code for a session token
- */
-export const getExchangeMobileAuthorizationCodeUrl = () => {
-  return `/api/mobile-auth/token-exchange`;
-};
-
-export const exchangeMobileAuthorizationCode = async (
-  mobileTokenExchangeRequest: MobileTokenExchangeRequest,
-  options?: RequestInit,
-): Promise<MobileTokenExchangeSuccess> => {
-  return customFetch<MobileTokenExchangeSuccess>(
-    getExchangeMobileAuthorizationCodeUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...options?.headers },
-      body: JSON.stringify(mobileTokenExchangeRequest),
-    },
-  );
-};
-
-export const getExchangeMobileAuthorizationCodeMutationOptions = <
+export const getRegisterUserMutationOptions = <
   TError = ErrorType<ErrorEnvelope>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof exchangeMobileAuthorizationCode>>,
+    Awaited<ReturnType<typeof registerUser>>,
     TError,
-    { data: BodyType<MobileTokenExchangeRequest> },
+    { data: BodyType<RegisterBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof exchangeMobileAuthorizationCode>>,
+  Awaited<ReturnType<typeof registerUser>>,
   TError,
-  { data: BodyType<MobileTokenExchangeRequest> },
+  { data: BodyType<RegisterBody> },
   TContext
 > => {
-  const mutationKey = ["exchangeMobileAuthorizationCode"];
+  const mutationKey = ["registerUser"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -518,84 +163,83 @@ export const getExchangeMobileAuthorizationCodeMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof exchangeMobileAuthorizationCode>>,
-    { data: BodyType<MobileTokenExchangeRequest> }
+    Awaited<ReturnType<typeof registerUser>>,
+    { data: BodyType<RegisterBody> }
   > = (props) => {
     const { data } = props ?? {};
 
-    return exchangeMobileAuthorizationCode(data, requestOptions);
+    return registerUser(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type ExchangeMobileAuthorizationCodeMutationResult = NonNullable<
-  Awaited<ReturnType<typeof exchangeMobileAuthorizationCode>>
+export type RegisterUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registerUser>>
 >;
-export type ExchangeMobileAuthorizationCodeMutationBody =
-  BodyType<MobileTokenExchangeRequest>;
-export type ExchangeMobileAuthorizationCodeMutationError =
-  ErrorType<ErrorEnvelope>;
+export type RegisterUserMutationBody = BodyType<RegisterBody>;
+export type RegisterUserMutationError = ErrorType<ErrorEnvelope>;
 
 /**
- * @summary Exchange a mobile OIDC code for a session token
+ * @summary Register a new user with email and password
  */
-export const useExchangeMobileAuthorizationCode = <
+export const useRegisterUser = <
   TError = ErrorType<ErrorEnvelope>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof exchangeMobileAuthorizationCode>>,
+    Awaited<ReturnType<typeof registerUser>>,
     TError,
-    { data: BodyType<MobileTokenExchangeRequest> },
+    { data: BodyType<RegisterBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof exchangeMobileAuthorizationCode>>,
+  Awaited<ReturnType<typeof registerUser>>,
   TError,
-  { data: BodyType<MobileTokenExchangeRequest> },
+  { data: BodyType<RegisterBody> },
   TContext
 > => {
-  return useMutation(
-    getExchangeMobileAuthorizationCodeMutationOptions(options),
-  );
+  return useMutation(getRegisterUserMutationOptions(options));
 };
 
 /**
- * @summary Delete a mobile session token
+ * @summary Login with email and password
  */
-export const getLogoutMobileSessionUrl = () => {
-  return `/api/mobile-auth/logout`;
+export const getLoginUserUrl = () => {
+  return `/api/auth/login`;
 };
 
-export const logoutMobileSession = async (
+export const loginUser = async (
+  loginBody: LoginBody,
   options?: RequestInit,
-): Promise<LogoutSuccess> => {
-  return customFetch<LogoutSuccess>(getLogoutMobileSessionUrl(), {
+): Promise<AuthResponse> => {
+  return customFetch<AuthResponse>(getLoginUserUrl(), {
     ...options,
     method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(loginBody),
   });
 };
 
-export const getLogoutMobileSessionMutationOptions = <
-  TError = ErrorType<unknown>,
+export const getLoginUserMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof logoutMobileSession>>,
+    Awaited<ReturnType<typeof loginUser>>,
     TError,
-    void,
+    { data: BodyType<LoginBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof logoutMobileSession>>,
+  Awaited<ReturnType<typeof loginUser>>,
   TError,
-  void,
+  { data: BodyType<LoginBody> },
   TContext
 > => {
-  const mutationKey = ["logoutMobileSession"];
+  const mutationKey = ["loginUser"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -605,46 +249,123 @@ export const getLogoutMobileSessionMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof logoutMobileSession>>,
-    void
-  > = () => {
-    return logoutMobileSession(requestOptions);
+    Awaited<ReturnType<typeof loginUser>>,
+    { data: BodyType<LoginBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return loginUser(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type LogoutMobileSessionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof logoutMobileSession>>
+export type LoginUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof loginUser>>
 >;
-
-export type LogoutMobileSessionMutationError = ErrorType<unknown>;
+export type LoginUserMutationBody = BodyType<LoginBody>;
+export type LoginUserMutationError = ErrorType<ErrorEnvelope>;
 
 /**
- * @summary Delete a mobile session token
+ * @summary Login with email and password
  */
-export const useLogoutMobileSession = <
-  TError = ErrorType<unknown>,
+export const useLoginUser = <
+  TError = ErrorType<ErrorEnvelope>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof logoutMobileSession>>,
+    Awaited<ReturnType<typeof loginUser>>,
     TError,
-    void,
+    { data: BodyType<LoginBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof logoutMobileSession>>,
+  Awaited<ReturnType<typeof loginUser>>,
   TError,
-  void,
+  { data: BodyType<LoginBody> },
   TContext
 > => {
-  return useMutation(getLogoutMobileSessionMutationOptions(options));
+  return useMutation(getLoginUserMutationOptions(options));
 };
 
 /**
- * @summary List all tasks for the current user
+ * @summary Get the currently authenticated user
+ */
+export const getGetCurrentUserUrl = () => {
+  return `/api/auth/me`;
+};
+
+export const getCurrentUser = async (
+  options?: RequestInit,
+): Promise<AuthUser> => {
+  return customFetch<AuthUser>(getGetCurrentUserUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCurrentUserQueryKey = () => {
+  return [`/api/auth/me`] as const;
+};
+
+export const getGetCurrentUserQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCurrentUser>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getCurrentUser>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCurrentUserQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCurrentUser>>> = ({
+    signal,
+  }) => getCurrentUser({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCurrentUser>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCurrentUserQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCurrentUser>>
+>;
+export type GetCurrentUserQueryError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Get the currently authenticated user
+ */
+
+export function useGetCurrentUser<
+  TData = Awaited<ReturnType<typeof getCurrentUser>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getCurrentUser>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCurrentUserQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List tasks for the authenticated user
  */
 export const getListTasksUrl = (params?: ListTasksParams) => {
   const normalizedParams = new URLSearchParams();
@@ -711,7 +432,7 @@ export type ListTasksQueryResult = NonNullable<
 export type ListTasksQueryError = ErrorType<void>;
 
 /**
- * @summary List all tasks for the current user
+ * @summary List tasks for the authenticated user
  */
 
 export function useListTasks<
@@ -745,14 +466,14 @@ export const getCreateTaskUrl = () => {
 };
 
 export const createTask = async (
-  taskInput: TaskInput,
+  createTaskBody: CreateTaskBody,
   options?: RequestInit,
 ): Promise<Task> => {
   return customFetch<Task>(getCreateTaskUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(taskInput),
+    body: JSON.stringify(createTaskBody),
   });
 };
 
@@ -763,14 +484,14 @@ export const getCreateTaskMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof createTask>>,
     TError,
-    { data: BodyType<TaskInput> },
+    { data: BodyType<CreateTaskBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof createTask>>,
   TError,
-  { data: BodyType<TaskInput> },
+  { data: BodyType<CreateTaskBody> },
   TContext
 > => {
   const mutationKey = ["createTask"];
@@ -784,7 +505,7 @@ export const getCreateTaskMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof createTask>>,
-    { data: BodyType<TaskInput> }
+    { data: BodyType<CreateTaskBody> }
   > = (props) => {
     const { data } = props ?? {};
 
@@ -797,7 +518,7 @@ export const getCreateTaskMutationOptions = <
 export type CreateTaskMutationResult = NonNullable<
   Awaited<ReturnType<typeof createTask>>
 >;
-export type CreateTaskMutationBody = BodyType<TaskInput>;
+export type CreateTaskMutationBody = BodyType<CreateTaskBody>;
 export type CreateTaskMutationError = ErrorType<void>;
 
 /**
@@ -810,21 +531,21 @@ export const useCreateTask = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof createTask>>,
     TError,
-    { data: BodyType<TaskInput> },
+    { data: BodyType<CreateTaskBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof createTask>>,
   TError,
-  { data: BodyType<TaskInput> },
+  { data: BodyType<CreateTaskBody> },
   TContext
 > => {
   return useMutation(getCreateTaskMutationOptions(options));
 };
 
 /**
- * @summary Get dashboard statistics for the current user
+ * @summary Get task statistics for the authenticated user
  */
 export const getGetTaskStatsUrl = () => {
   return `/api/tasks/stats`;
@@ -875,7 +596,7 @@ export type GetTaskStatsQueryResult = NonNullable<
 export type GetTaskStatsQueryError = ErrorType<void>;
 
 /**
- * @summary Get dashboard statistics for the current user
+ * @summary Get task statistics for the authenticated user
  */
 
 export function useGetTaskStats<
@@ -899,7 +620,7 @@ export function useGetTaskStats<
 }
 
 /**
- * @summary Get recent tasks for the current user
+ * @summary Get recent tasks
  */
 export const getGetRecentTasksUrl = (params?: GetRecentTasksParams) => {
   const normalizedParams = new URLSearchParams();
@@ -966,7 +687,7 @@ export type GetRecentTasksQueryResult = NonNullable<
 export type GetRecentTasksQueryError = ErrorType<void>;
 
 /**
- * @summary Get recent tasks for the current user
+ * @summary Get recent tasks
  */
 
 export function useGetRecentTasks<
@@ -1078,14 +799,14 @@ export const getUpdateTaskUrl = (id: number) => {
 
 export const updateTask = async (
   id: number,
-  taskUpdate: TaskUpdate,
+  updateTaskBody: UpdateTaskBody,
   options?: RequestInit,
 ): Promise<Task> => {
   return customFetch<Task>(getUpdateTaskUrl(id), {
     ...options,
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(taskUpdate),
+    body: JSON.stringify(updateTaskBody),
   });
 };
 
@@ -1096,14 +817,14 @@ export const getUpdateTaskMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateTask>>,
     TError,
-    { id: number; data: BodyType<TaskUpdate> },
+    { id: number; data: BodyType<UpdateTaskBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof updateTask>>,
   TError,
-  { id: number; data: BodyType<TaskUpdate> },
+  { id: number; data: BodyType<UpdateTaskBody> },
   TContext
 > => {
   const mutationKey = ["updateTask"];
@@ -1117,7 +838,7 @@ export const getUpdateTaskMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof updateTask>>,
-    { id: number; data: BodyType<TaskUpdate> }
+    { id: number; data: BodyType<UpdateTaskBody> }
   > = (props) => {
     const { id, data } = props ?? {};
 
@@ -1130,7 +851,7 @@ export const getUpdateTaskMutationOptions = <
 export type UpdateTaskMutationResult = NonNullable<
   Awaited<ReturnType<typeof updateTask>>
 >;
-export type UpdateTaskMutationBody = BodyType<TaskUpdate>;
+export type UpdateTaskMutationBody = BodyType<UpdateTaskBody>;
 export type UpdateTaskMutationError = ErrorType<void>;
 
 /**
@@ -1143,14 +864,14 @@ export const useUpdateTask = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateTask>>,
     TError,
-    { id: number; data: BodyType<TaskUpdate> },
+    { id: number; data: BodyType<UpdateTaskBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof updateTask>>,
   TError,
-  { id: number; data: BodyType<TaskUpdate> },
+  { id: number; data: BodyType<UpdateTaskBody> },
   TContext
 > => {
   return useMutation(getUpdateTaskMutationOptions(options));
@@ -1241,7 +962,7 @@ export const useDeleteTask = <
 };
 
 /**
- * @summary Get user profile
+ * @summary Get the current user profile
  */
 export const getGetUserProfileUrl = () => {
   return `/api/users/profile`;
@@ -1292,7 +1013,7 @@ export type GetUserProfileQueryResult = NonNullable<
 export type GetUserProfileQueryError = ErrorType<void>;
 
 /**
- * @summary Get user profile
+ * @summary Get the current user profile
  */
 
 export function useGetUserProfile<
@@ -1316,21 +1037,21 @@ export function useGetUserProfile<
 }
 
 /**
- * @summary Update user profile
+ * @summary Update the current user profile
  */
 export const getUpdateUserProfileUrl = () => {
   return `/api/users/profile`;
 };
 
 export const updateUserProfile = async (
-  userProfileUpdate: UserProfileUpdate,
+  updateUserProfileBody: UpdateUserProfileBody,
   options?: RequestInit,
 ): Promise<UserProfile> => {
   return customFetch<UserProfile>(getUpdateUserProfileUrl(), {
     ...options,
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(userProfileUpdate),
+    body: JSON.stringify(updateUserProfileBody),
   });
 };
 
@@ -1341,14 +1062,14 @@ export const getUpdateUserProfileMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateUserProfile>>,
     TError,
-    { data: BodyType<UserProfileUpdate> },
+    { data: BodyType<UpdateUserProfileBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof updateUserProfile>>,
   TError,
-  { data: BodyType<UserProfileUpdate> },
+  { data: BodyType<UpdateUserProfileBody> },
   TContext
 > => {
   const mutationKey = ["updateUserProfile"];
@@ -1362,7 +1083,7 @@ export const getUpdateUserProfileMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof updateUserProfile>>,
-    { data: BodyType<UserProfileUpdate> }
+    { data: BodyType<UpdateUserProfileBody> }
   > = (props) => {
     const { data } = props ?? {};
 
@@ -1375,11 +1096,11 @@ export const getUpdateUserProfileMutationOptions = <
 export type UpdateUserProfileMutationResult = NonNullable<
   Awaited<ReturnType<typeof updateUserProfile>>
 >;
-export type UpdateUserProfileMutationBody = BodyType<UserProfileUpdate>;
+export type UpdateUserProfileMutationBody = BodyType<UpdateUserProfileBody>;
 export type UpdateUserProfileMutationError = ErrorType<void>;
 
 /**
- * @summary Update user profile
+ * @summary Update the current user profile
  */
 export const useUpdateUserProfile = <
   TError = ErrorType<void>,
@@ -1388,14 +1109,14 @@ export const useUpdateUserProfile = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateUserProfile>>,
     TError,
-    { data: BodyType<UserProfileUpdate> },
+    { data: BodyType<UpdateUserProfileBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof updateUserProfile>>,
   TError,
-  { data: BodyType<UserProfileUpdate> },
+  { data: BodyType<UpdateUserProfileBody> },
   TContext
 > => {
   return useMutation(getUpdateUserProfileMutationOptions(options));

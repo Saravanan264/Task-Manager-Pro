@@ -10,11 +10,12 @@ tags:
   - name: health
     description: Health operations
   - name: Auth
-    description: Browser and mobile authentication endpoints
+    description: Authentication endpoints
   - name: tasks
     description: Task management operations
   - name: users
     description: User profile operations
+
 paths:
   /healthz:
     get:
@@ -29,152 +30,123 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
-  /auth/user:
-    get:
-      tags: [Auth]
-      operationId: getCurrentAuthUser
-      summary: Get the currently authenticated user
-      parameters:
-        - $ref: '#/components/parameters/AuthorizationSessionHeader'
-        - $ref: '#/components/parameters/SessionCookie'
-      responses:
-        "200":
-          description: Auth status resolved successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthUserEnvelope"
-
-  /login:
-    get:
-      tags: [Auth]
-      operationId: beginBrowserLogin
-      summary: Start the browser OIDC login flow
-      parameters:
-        - name: returnTo
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        "302":
-          description: Redirect to the OIDC authorization endpoint
-
-  /callback:
-    get:
-      tags: [Auth]
-      operationId: handleBrowserLoginCallback
-      summary: Complete the browser OIDC login flow
-      parameters:
-        - name: code
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: state
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: iss
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uri
-      responses:
-        "302":
-          description: Redirect to the returnTo path on success
-
-  /logout:
-    get:
-      tags: [Auth]
-      operationId: logoutBrowserSession
-      summary: Clear the session and begin OIDC logout
-      parameters:
-        - $ref: '#/components/parameters/AuthorizationSessionHeader'
-        - $ref: '#/components/parameters/SessionCookie'
-      responses:
-        "302":
-          description: Redirect to the OIDC provider logout URL
-
-  /mobile-auth/token-exchange:
+  /auth/register:
     post:
       tags: [Auth]
-      operationId: exchangeMobileAuthorizationCode
-      summary: Exchange a mobile OIDC code for a session token
+      operationId: registerUser
+      summary: Register a new user with email and password
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/MobileTokenExchangeRequest"
+              $ref: "#/components/schemas/RegisterBody"
       responses:
-        "200":
-          description: Session created successfully
+        "201":
+          description: User registered successfully
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MobileTokenExchangeSuccess"
+                $ref: "#/components/schemas/AuthResponse"
         "400":
-          description: Missing or invalid required fields
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: loginUser
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401":
-          description: Token did not contain usable claims
+          description: Invalid credentials
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
-  /mobile-auth/logout:
-    post:
+  /auth/me:
+    get:
       tags: [Auth]
-      operationId: logoutMobileSession
-      summary: Delete a mobile session token
-      parameters:
-        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+      operationId: getCurrentUser
+      summary: Get the currently authenticated user
+      security:
+        - bearerAuth: []
       responses:
         "200":
-          description: Logout processed
+          description: Current user info
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LogoutSuccess"
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /tasks:
     get:
-      operationId: listTasks
       tags: [tasks]
-      summary: List all tasks for the current user
+      operationId: listTasks
+      summary: List tasks for the authenticated user
+      security:
+        - bearerAuth: []
       parameters:
         - name: status
           in: query
+          required: false
           schema:
             type: string
-            enum: [pending, completed, all]
+            enum: [pending, completed]
         - name: priority
           in: query
+          required: false
           schema:
             type: string
             enum: [low, medium, high]
-        - name: category
-          in: query
-          schema:
-            type: string
         - name: search
           in: query
+          required: false
           schema:
             type: string
         - name: sortBy
           in: query
+          required: false
           schema:
             type: string
             enum: [createdAt, dueDate, priority, title]
         - name: sortOrder
           in: query
+          required: false
           schema:
             type: string
             enum: [asc, desc]
@@ -188,17 +160,20 @@ paths:
                 items:
                   $ref: "#/components/schemas/Task"
         "401":
-          description: Not authenticated
+          description: Unauthorized
+
     post:
-      operationId: createTask
       tags: [tasks]
+      operationId: createTask
       summary: Create a new task
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/TaskInput"
+              $ref: "#/components/schemas/CreateTaskBody"
       responses:
         "201":
           description: Task created
@@ -207,15 +182,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/Task"
         "400":
-          description: Invalid input
+          description: Validation error
         "401":
-          description: Not authenticated
+          description: Unauthorized
 
   /tasks/stats:
     get:
-      operationId: getTaskStats
       tags: [tasks]
-      summary: Get dashboard statistics for the current user
+      operationId: getTaskStats
+      summary: Get task statistics for the authenticated user
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: Task statistics
@@ -224,18 +201,22 @@ paths:
               schema:
                 $ref: "#/components/schemas/TaskStats"
         "401":
-          description: Not authenticated
+          description: Unauthorized
 
   /tasks/recent:
     get:
-      operationId: getRecentTasks
       tags: [tasks]
-      summary: Get recent tasks for the current user
+      operationId: getRecentTasks
+      summary: Get recent tasks
+      security:
+        - bearerAuth: []
       parameters:
         - name: limit
           in: query
+          required: false
           schema:
             type: integer
+            default: 5
       responses:
         "200":
           description: Recent tasks
@@ -246,13 +227,15 @@ paths:
                 items:
                   $ref: "#/components/schemas/Task"
         "401":
-          description: Not authenticated
+          description: Unauthorized
 
   /tasks/{id}:
     get:
-      operationId: getTask
       tags: [tasks]
+      operationId: getTask
       summary: Get a task by ID
+      security:
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
@@ -261,19 +244,22 @@ paths:
             type: integer
       responses:
         "200":
-          description: Task details
+          description: Task found
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Task"
         "401":
-          description: Not authenticated
+          description: Unauthorized
         "404":
-          description: Task not found
+          description: Not found
+
     patch:
-      operationId: updateTask
       tags: [tasks]
+      operationId: updateTask
       summary: Update a task
+      security:
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
@@ -285,7 +271,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/TaskUpdate"
+              $ref: "#/components/schemas/UpdateTaskBody"
       responses:
         "200":
           description: Task updated
@@ -293,16 +279,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Task"
-        "400":
-          description: Invalid input
         "401":
-          description: Not authenticated
+          description: Unauthorized
         "404":
-          description: Task not found
+          description: Not found
+
     delete:
-      operationId: deleteTask
       tags: [tasks]
+      operationId: deleteTask
       summary: Delete a task
+      security:
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
@@ -311,17 +298,19 @@ paths:
             type: integer
       responses:
         "204":
-          description: Task deleted
+          description: Deleted
         "401":
-          description: Not authenticated
+          description: Unauthorized
         "404":
-          description: Task not found
+          description: Not found
 
   /users/profile:
     get:
-      operationId: getUserProfile
       tags: [users]
-      summary: Get user profile
+      operationId: getUserProfile
+      summary: Get the current user profile
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: User profile
@@ -330,113 +319,44 @@ paths:
               schema:
                 $ref: "#/components/schemas/UserProfile"
         "401":
-          description: Not authenticated
+          description: Unauthorized
+
     patch:
-      operationId: updateUserProfile
       tags: [users]
-      summary: Update user profile
+      operationId: updateUserProfile
+      summary: Update the current user profile
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UserProfileUpdate"
+              $ref: "#/components/schemas/UpdateUserProfileBody"
       responses:
         "200":
-          description: Updated profile
+          description: Profile updated
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserProfile"
         "401":
-          description: Not authenticated
+          description: Unauthorized
 
 components:
-  parameters:
-    AuthorizationSessionHeader:
-      name: Authorization
-      in: header
-      required: false
-      description: Opaque session token — Bearer <sid>
-      schema:
-        type: string
-    SessionCookie:
-      name: sid
-      in: cookie
-      required: false
-      description: Browser session cookie
-      schema:
-        type: string
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
 
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
-
-    AuthUser:
-      type: object
-      required: [id, email, firstName, lastName, profileImageUrl]
-      properties:
-        id:
-          type: string
-        email:
-          type: ["string", "null"]
-          format: email
-        firstName:
-          type: ["string", "null"]
-        lastName:
-          type: ["string", "null"]
-        profileImageUrl:
-          type: ["string", "null"]
-
-    AuthUserEnvelope:
-      type: object
-      required: [user]
-      properties:
-        user:
-          oneOf:
-            - $ref: "#/components/schemas/AuthUser"
-            - type: "null"
-
-    MobileTokenExchangeRequest:
-      type: object
-      required: [code, code_verifier, redirect_uri, state]
-      properties:
-        code:
-          type: string
-          minLength: 1
-        code_verifier:
-          type: string
-          minLength: 1
-        redirect_uri:
-          type: string
-          minLength: 1
-          format: uri
-        state:
-          type: string
-          minLength: 1
-        nonce:
-          type: string
-          minLength: 1
-
-    MobileTokenExchangeSuccess:
-      type: object
-      required: [token]
-      properties:
-        token:
-          type: string
-
-    LogoutSuccess:
-      type: object
-      required: [success]
-      properties:
-        success:
-          type: boolean
-          const: true
 
     ErrorEnvelope:
       type: object
@@ -445,43 +365,66 @@ components:
         error:
           type: string
 
-    UserProfile:
+    AuthUser:
       type: object
+      required: [id, email]
       properties:
         id:
           type: string
-        name:
-          type: ["string", "null"]
         email:
-          type: ["string", "null"]
-        avatar:
-          type: ["string", "null"]
-        bio:
-          type: ["string", "null"]
-        createdAt:
           type: string
-          format: date-time
-      required:
-        - id
-        - createdAt
+        firstName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+          nullable: true
 
-    UserProfileUpdate:
+    RegisterBody:
       type: object
+      required: [email, password]
       properties:
-        name:
+        email:
           type: string
-        bio:
+          format: email
+        password:
           type: string
+          minLength: 6
+        firstName:
+          type: string
+        lastName:
+          type: string
+
+    LoginBody:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/AuthUser"
 
     Task:
       type: object
+      required: [id, title, status, priority, userId, createdAt, updatedAt]
       properties:
         id:
           type: integer
         title:
           type: string
         description:
-          type: ["string", "null"]
+          type: string
+          nullable: true
         status:
           type: string
           enum: [pending, completed]
@@ -489,10 +432,12 @@ components:
           type: string
           enum: [low, medium, high]
         dueDate:
-          type: ["string", "null"]
+          type: string
           format: date-time
+          nullable: true
         category:
-          type: ["string", "null"]
+          type: string
+          nullable: true
         userId:
           type: string
         createdAt:
@@ -501,59 +446,10 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required:
-        - id
-        - title
-        - status
-        - priority
-        - userId
-        - createdAt
-        - updatedAt
-
-    TaskInput:
-      type: object
-      properties:
-        title:
-          type: string
-          minLength: 1
-        description:
-          type: string
-        status:
-          type: string
-          enum: [pending, completed]
-        priority:
-          type: string
-          enum: [low, medium, high]
-        dueDate:
-          type: string
-          format: date-time
-        category:
-          type: string
-      required:
-        - title
-
-    TaskUpdate:
-      type: object
-      properties:
-        title:
-          type: string
-          minLength: 1
-        description:
-          type: string
-        status:
-          type: string
-          enum: [pending, completed]
-        priority:
-          type: string
-          enum: [low, medium, high]
-        dueDate:
-          type: string
-          format: date-time
-        category:
-          type: string
 
     TaskStats:
       type: object
+      required: [total, completed, pending, highPriority, completionRate, overdue, byPriority]
       properties:
         total:
           type: integer
@@ -564,35 +460,85 @@ components:
         highPriority:
           type: integer
         completionRate:
-          type: number
+          type: integer
+        overdue:
+          type: integer
         byPriority:
           type: object
           properties:
-            low:
+            high:
               type: integer
             medium:
               type: integer
-            high:
+            low:
               type: integer
-          required: [low, medium, high]
-        byCategory:
-          type: array
-          items:
-            type: object
-            properties:
-              category:
-                type: string
-              count:
-                type: integer
-            required: [category, count]
-        overdue:
-          type: integer
-      required:
-        - total
-        - completed
-        - pending
-        - highPriority
-        - completionRate
-        - byPriority
-        - byCategory
-        - overdue
+
+    CreateTaskBody:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, completed]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        dueDate:
+          type: string
+          format: date-time
+        category:
+          type: string
+
+    UpdateTaskBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, completed]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        dueDate:
+          type: string
+          format: date-time
+        category:
+          type: string
+
+    UserProfile:
+      type: object
+      required: [id, email, createdAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        firstName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+          nullable: true
+        bio:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    UpdateUserProfileBody:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        bio:
+          type: string

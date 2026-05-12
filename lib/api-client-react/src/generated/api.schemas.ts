@@ -9,64 +9,33 @@ export interface HealthStatus {
   status: string;
 }
 
-export interface AuthUser {
-  id: string;
-  /** @nullable */
-  email: string | null;
-  /** @nullable */
-  firstName: string | null;
-  /** @nullable */
-  lastName: string | null;
-  /** @nullable */
-  profileImageUrl: string | null;
-}
-
-export interface AuthUserEnvelope {
-  user: AuthUser | null;
-}
-
-export interface MobileTokenExchangeRequest {
-  /** @minLength 1 */
-  code: string;
-  /** @minLength 1 */
-  code_verifier: string;
-  /** @minLength 1 */
-  redirect_uri: string;
-  /** @minLength 1 */
-  state: string;
-  /** @minLength 1 */
-  nonce?: string;
-}
-
-export interface MobileTokenExchangeSuccess {
-  token: string;
-}
-
-export const LogoutSuccessValue = {
-  success: true,
-} as const;
-export type LogoutSuccess = typeof LogoutSuccessValue;
-
 export interface ErrorEnvelope {
   error: string;
 }
 
-export interface UserProfile {
+export interface AuthUser {
   id: string;
-  /** @nullable */
-  name?: string | null;
-  /** @nullable */
-  email?: string | null;
-  /** @nullable */
-  avatar?: string | null;
-  /** @nullable */
-  bio?: string | null;
-  createdAt: string;
+  email: string;
+  firstName?: string | null;
+  lastName?: string | null;
 }
 
-export interface UserProfileUpdate {
-  name?: string;
-  bio?: string;
+export interface RegisterBody {
+  email: string;
+  /** @minLength 6 */
+  password: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+export interface LoginBody {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: AuthUser;
 }
 
 export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
@@ -87,82 +56,20 @@ export const TaskPriority = {
 export interface Task {
   id: number;
   title: string;
-  /** @nullable */
   description?: string | null;
   status: TaskStatus;
   priority: TaskPriority;
-  /** @nullable */
   dueDate?: string | null;
-  /** @nullable */
   category?: string | null;
   userId: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export type TaskInputStatus =
-  (typeof TaskInputStatus)[keyof typeof TaskInputStatus];
-
-export const TaskInputStatus = {
-  pending: "pending",
-  completed: "completed",
-} as const;
-
-export type TaskInputPriority =
-  (typeof TaskInputPriority)[keyof typeof TaskInputPriority];
-
-export const TaskInputPriority = {
-  low: "low",
-  medium: "medium",
-  high: "high",
-} as const;
-
-export interface TaskInput {
-  /** @minLength 1 */
-  title: string;
-  description?: string;
-  status?: TaskInputStatus;
-  priority?: TaskInputPriority;
-  dueDate?: string;
-  category?: string;
-}
-
-export type TaskUpdateStatus =
-  (typeof TaskUpdateStatus)[keyof typeof TaskUpdateStatus];
-
-export const TaskUpdateStatus = {
-  pending: "pending",
-  completed: "completed",
-} as const;
-
-export type TaskUpdatePriority =
-  (typeof TaskUpdatePriority)[keyof typeof TaskUpdatePriority];
-
-export const TaskUpdatePriority = {
-  low: "low",
-  medium: "medium",
-  high: "high",
-} as const;
-
-export interface TaskUpdate {
-  /** @minLength 1 */
-  title?: string;
-  description?: string;
-  status?: TaskUpdateStatus;
-  priority?: TaskUpdatePriority;
-  dueDate?: string;
-  category?: string;
-}
-
 export type TaskStatsByPriority = {
-  low: number;
-  medium: number;
-  high: number;
-};
-
-export type TaskStatsByCategoryItem = {
-  category: string;
-  count: number;
+  high?: number;
+  medium?: number;
+  low?: number;
 };
 
 export interface TaskStats {
@@ -171,30 +78,80 @@ export interface TaskStats {
   pending: number;
   highPriority: number;
   completionRate: number;
-  byPriority: TaskStatsByPriority;
-  byCategory: TaskStatsByCategoryItem[];
   overdue: number;
+  byPriority: TaskStatsByPriority;
 }
 
-/**
- * Opaque session token — Bearer <sid>
- */
-export type AuthorizationSessionHeaderParameter = string;
+export type CreateTaskBodyStatus =
+  (typeof CreateTaskBodyStatus)[keyof typeof CreateTaskBodyStatus];
 
-export type BeginBrowserLoginParams = {
-  returnTo?: string;
-};
+export const CreateTaskBodyStatus = {
+  pending: "pending",
+  completed: "completed",
+} as const;
 
-export type HandleBrowserLoginCallbackParams = {
-  code?: string;
-  state?: string;
-  iss?: string;
-};
+export type CreateTaskBodyPriority =
+  (typeof CreateTaskBodyPriority)[keyof typeof CreateTaskBodyPriority];
+
+export const CreateTaskBodyPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
+export interface CreateTaskBody {
+  title: string;
+  description?: string;
+  status?: CreateTaskBodyStatus;
+  priority?: CreateTaskBodyPriority;
+  dueDate?: string;
+  category?: string;
+}
+
+export type UpdateTaskBodyStatus =
+  (typeof UpdateTaskBodyStatus)[keyof typeof UpdateTaskBodyStatus];
+
+export const UpdateTaskBodyStatus = {
+  pending: "pending",
+  completed: "completed",
+} as const;
+
+export type UpdateTaskBodyPriority =
+  (typeof UpdateTaskBodyPriority)[keyof typeof UpdateTaskBodyPriority];
+
+export const UpdateTaskBodyPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
+export interface UpdateTaskBody {
+  title?: string;
+  description?: string;
+  status?: UpdateTaskBodyStatus;
+  priority?: UpdateTaskBodyPriority;
+  dueDate?: string;
+  category?: string;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  bio?: string | null;
+  createdAt: string;
+}
+
+export interface UpdateUserProfileBody {
+  firstName?: string;
+  lastName?: string;
+  bio?: string;
+}
 
 export type ListTasksParams = {
   status?: ListTasksStatus;
   priority?: ListTasksPriority;
-  category?: string;
   search?: string;
   sortBy?: ListTasksSortBy;
   sortOrder?: ListTasksSortOrder;
@@ -206,7 +163,6 @@ export type ListTasksStatus =
 export const ListTasksStatus = {
   pending: "pending",
   completed: "completed",
-  all: "all",
 } as const;
 
 export type ListTasksPriority =

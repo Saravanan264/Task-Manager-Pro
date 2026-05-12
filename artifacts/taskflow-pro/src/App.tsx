@@ -4,15 +4,20 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { ThemeProvider } from "@/components/theme-provider";
-import { useAuth } from "@workspace/replit-auth-web";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AppLayout } from "@/components/layout/app-layout";
 import Landing from "@/pages/landing";
+import Login from "@/pages/login";
+import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
 import Tasks from "@/pages/tasks";
 import Profile from "@/pages/profile";
 import Settings from "@/pages/settings";
 
-function ProtectedRoute({ component: Component, componentProps }: {
+function ProtectedRoute({
+  component: Component,
+  componentProps,
+}: {
   component: React.ComponentType<Record<string, unknown>>;
   componentProps?: Record<string, unknown>;
 }) {
@@ -30,7 +35,7 @@ function ProtectedRoute({ component: Component, componentProps }: {
   }
 
   if (!isAuthenticated) {
-    return <Redirect to="/" />;
+    return <Redirect to="/login" />;
   }
 
   return (
@@ -38,6 +43,13 @@ function ProtectedRoute({ component: Component, componentProps }: {
       <Component {...(componentProps ?? {})} />
     </AppLayout>
   );
+}
+
+function GuestRoute({ component: Component }: { component: React.ComponentType }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return null;
+  if (isAuthenticated) return <Redirect to="/dashboard" />;
+  return <Component />;
 }
 
 const queryClient = new QueryClient({
@@ -53,6 +65,12 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Landing} />
+      <Route path="/login">
+        <GuestRoute component={Login} />
+      </Route>
+      <Route path="/register">
+        <GuestRoute component={Register} />
+      </Route>
       <Route path="/dashboard">
         <ProtectedRoute component={Dashboard as React.ComponentType<Record<string, unknown>>} />
       </Route>
@@ -87,10 +105,12 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="dark" storageKey="taskflow-theme">
         <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-          <Toaster richColors />
+          <AuthProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Router />
+            </WouterRouter>
+            <Toaster richColors />
+          </AuthProvider>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>

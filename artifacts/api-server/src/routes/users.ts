@@ -1,9 +1,15 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
-import { UpdateUserProfileBody } from "@workspace/api-zod";
+import { z } from "zod";
 
 const router: IRouter = Router();
+
+const UpdateProfileSchema = z.object({
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  bio: z.string().optional(),
+});
 
 router.get("/users/profile", async (req, res): Promise<void> => {
   if (!req.isAuthenticated()) {
@@ -20,9 +26,9 @@ router.get("/users/profile", async (req, res): Promise<void> => {
 
   res.json({
     id: user.id,
-    name: user.firstName ? `${user.firstName} ${user.lastName || ""}`.trim() : null,
     email: user.email,
-    avatar: user.profileImageUrl,
+    firstName: user.firstName,
+    lastName: user.lastName,
     bio: user.bio,
     createdAt: user.createdAt,
   });
@@ -34,19 +40,15 @@ router.patch("/users/profile", async (req, res): Promise<void> => {
     return;
   }
 
-  const parsed = UpdateUserProfileBody.safeParse(req.body);
+  const parsed = UpdateProfileSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Validation error" });
     return;
   }
 
-  const updateData: Record<string, unknown> = {};
-  if (parsed.data.name !== undefined) updateData.firstName = parsed.data.name;
-  if (parsed.data.bio !== undefined) updateData.bio = parsed.data.bio;
-
   const [user] = await db
     .update(usersTable)
-    .set(updateData)
+    .set({ ...parsed.data, updatedAt: new Date() })
     .where(eq(usersTable.id, req.user.id))
     .returning();
 
@@ -57,9 +59,9 @@ router.patch("/users/profile", async (req, res): Promise<void> => {
 
   res.json({
     id: user.id,
-    name: user.firstName ? `${user.firstName} ${user.lastName || ""}`.trim() : null,
     email: user.email,
-    avatar: user.profileImageUrl,
+    firstName: user.firstName,
+    lastName: user.lastName,
     bio: user.bio,
     createdAt: user.createdAt,
   });

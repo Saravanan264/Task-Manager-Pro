@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { useAuth } from "@workspace/replit-auth-web";
+import { Link } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import {
   CheckCircle2,
@@ -13,42 +14,12 @@ import {
 } from "lucide-react";
 
 const features = [
-  {
-    icon: ListTodo,
-    title: "Full Task Management",
-    description:
-      "Create, edit, and organize tasks with priorities, due dates, and categories.",
-  },
-  {
-    icon: BarChart3,
-    title: "Progress Analytics",
-    description:
-      "Track completion rates, monitor priority distribution, and stay on top of deadlines.",
-  },
-  {
-    icon: Zap,
-    title: "Fast and Focused",
-    description:
-      "A clean, distraction-free interface designed for getting things done — nothing more.",
-  },
-  {
-    icon: Shield,
-    title: "Secure by Default",
-    description:
-      "Your tasks are private, securely stored, and accessible only to you.",
-  },
-  {
-    icon: Layers,
-    title: "Organized by Category",
-    description:
-      "Group tasks by project, context, or any category that makes sense for you.",
-  },
-  {
-    icon: Target,
-    title: "Priority System",
-    description:
-      "Three-tier priority system — high, medium, low — so you always know what to tackle next.",
-  },
+  { icon: ListTodo, title: "Full Task Management", description: "Create, edit, and organize tasks with priorities, due dates, and categories." },
+  { icon: BarChart3, title: "Progress Analytics", description: "Track completion rates, monitor priority distribution, and stay on top of deadlines." },
+  { icon: Zap, title: "Fast and Focused", description: "A clean, distraction-free interface designed for getting things done — nothing more." },
+  { icon: Shield, title: "Secure by Default", description: "Your tasks are private, securely stored, and accessible only to you." },
+  { icon: Layers, title: "Organized by Category", description: "Group tasks by project, context, or any category that makes sense for you." },
+  { icon: Target, title: "Priority System", description: "Three-tier priority system — high, medium, low — so you always know what to tackle next." },
 ];
 
 const benefits = [
@@ -61,7 +32,7 @@ const benefits = [
 ];
 
 export default function Landing() {
-  const { login } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
@@ -72,20 +43,29 @@ export default function Landing() {
             <div className="w-6 h-6 rounded-sm bg-primary" />
             <span>TaskFlow Pro</span>
           </div>
-          <Button onClick={login} size="sm" data-testid="btn-login-nav">
-            Sign In
-          </Button>
+          <div className="flex items-center gap-2">
+            {isAuthenticated ? (
+              <Link href="/dashboard">
+                <Button size="sm">Go to Dashboard</Button>
+              </Link>
+            ) : (
+              <>
+                <Link href="/login">
+                  <Button size="sm" variant="ghost">Sign In</Button>
+                </Link>
+                <Link href="/register">
+                  <Button size="sm">Get Started</Button>
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </nav>
 
       {/* Hero */}
       <section className="pt-32 pb-24 px-6">
         <div className="max-w-4xl mx-auto text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-primary mb-6 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20">
               Task Management, Reimagined
             </span>
@@ -97,8 +77,7 @@ export default function Landing() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="text-5xl md:text-7xl font-bold tracking-tight leading-tight mb-6"
           >
-            Your work,
-            <br />
+            Your work,<br />
             <span className="text-primary">organized.</span>
           </motion.h1>
 
@@ -108,9 +87,7 @@ export default function Landing() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed"
           >
-            TaskFlow Pro is a focused productivity tool for individuals who need
-            to track their work clearly and efficiently. No bloat, no noise —
-            just a clean interface and real data.
+            TaskFlow Pro is a focused productivity tool for individuals who need to track their work clearly and efficiently. No bloat, no noise — just a clean interface and real data.
           </motion.p>
 
           <motion.div
@@ -119,18 +96,17 @@ export default function Landing() {
             transition={{ duration: 0.5, delay: 0.3 }}
             className="flex flex-col sm:flex-row gap-3 justify-center"
           >
-            <Button
-              size="lg"
-              onClick={login}
-              className="h-12 px-8 text-base"
-              data-testid="btn-get-started"
-            >
-              Get Started
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
-            <Button size="lg" variant="outline" onClick={login} className="h-12 px-8 text-base" data-testid="btn-sign-in">
-              Sign In
-            </Button>
+            <Link href="/register">
+              <Button size="lg" className="h-12 px-8 text-base" data-testid="btn-get-started">
+                Get Started Free
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </Link>
+            <Link href="/login">
+              <Button size="lg" variant="outline" className="h-12 px-8 text-base" data-testid="btn-sign-in">
+                Sign In
+              </Button>
+            </Link>
           </motion.div>
         </div>
       </section>
@@ -170,12 +146,8 @@ export default function Landing() {
             viewport={{ once: true }}
             className="text-center mb-16"
           >
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
-              Everything you need
-            </h2>
-            <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-              A complete toolkit for personal task management, built without the overhead.
-            </p>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">Everything you need</h2>
+            <p className="text-muted-foreground text-lg max-w-xl mx-auto">A complete toolkit for personal task management, built without the overhead.</p>
           </motion.div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -207,20 +179,17 @@ export default function Landing() {
           viewport={{ once: true }}
           className="max-w-2xl mx-auto text-center"
         >
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
-            Start managing your tasks today
-          </h2>
-          <p className="text-muted-foreground mb-8">
-            Free to use. No credit card required. Just sign in and get to work.
-          </p>
-          <Button size="lg" onClick={login} className="h-12 px-10 text-base" data-testid="btn-cta">
-            Get Started Free
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">Start managing your tasks today</h2>
+          <p className="text-muted-foreground mb-8">Free to use. No credit card required. Just sign up and get to work.</p>
+          <Link href="/register">
+            <Button size="lg" className="h-12 px-10 text-base" data-testid="btn-cta">
+              Get Started Free
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          </Link>
         </motion.div>
       </section>
 
-      {/* Footer */}
       <footer className="border-t border-border py-8 px-6">
         <div className="max-w-5xl mx-auto flex items-center justify-between text-sm text-muted-foreground">
           <div className="flex items-center gap-2 font-medium text-foreground">

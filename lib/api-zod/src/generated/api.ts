@@ -15,91 +15,51 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Register a new user with email and password
+ */
+export const registerUserBodyPasswordMin = 6;
+
+export const RegisterUserBody = zod.object({
+  email: zod.string().email(),
+  password: zod.string().min(registerUserBodyPasswordMin),
+  firstName: zod.string().optional(),
+  lastName: zod.string().optional(),
+});
+
+/**
+ * @summary Login with email and password
+ */
+export const LoginUserBody = zod.object({
+  email: zod.string().email(),
+  password: zod.string(),
+});
+
+export const LoginUserResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.string(),
+    email: zod.string(),
+    firstName: zod.string().nullish(),
+    lastName: zod.string().nullish(),
+  }),
+});
+
+/**
  * @summary Get the currently authenticated user
  */
-export const GetCurrentAuthUserHeader = zod.object({
-  Authorization: zod
-    .string()
-    .optional()
-    .describe("Opaque session token — Bearer <sid>"),
-});
-
-export const GetCurrentAuthUserResponse = zod.object({
-  user: zod.union([
-    zod.object({
-      id: zod.string(),
-      email: zod.string().email().nullable(),
-      firstName: zod.string().nullable(),
-      lastName: zod.string().nullable(),
-      profileImageUrl: zod.string().nullable(),
-    }),
-    zod.null(),
-  ]),
+export const GetCurrentUserResponse = zod.object({
+  id: zod.string(),
+  email: zod.string(),
+  firstName: zod.string().nullish(),
+  lastName: zod.string().nullish(),
 });
 
 /**
- * @summary Start the browser OIDC login flow
- */
-export const BeginBrowserLoginQueryParams = zod.object({
-  returnTo: zod.coerce.string().optional(),
-});
-
-/**
- * @summary Complete the browser OIDC login flow
- */
-export const HandleBrowserLoginCallbackQueryParams = zod.object({
-  code: zod.coerce.string().optional(),
-  state: zod.coerce.string().optional(),
-  iss: zod.coerce.string().url().optional(),
-});
-
-/**
- * @summary Clear the session and begin OIDC logout
- */
-export const LogoutBrowserSessionHeader = zod.object({
-  Authorization: zod
-    .string()
-    .optional()
-    .describe("Opaque session token — Bearer <sid>"),
-});
-
-/**
- * @summary Exchange a mobile OIDC code for a session token
- */
-
-export const ExchangeMobileAuthorizationCodeBody = zod.object({
-  code: zod.string().min(1),
-  code_verifier: zod.string().min(1),
-  redirect_uri: zod.string().url().min(1),
-  state: zod.string().min(1),
-  nonce: zod.string().min(1).optional(),
-});
-
-export const ExchangeMobileAuthorizationCodeResponse = zod.object({
-  token: zod.string(),
-});
-
-/**
- * @summary Delete a mobile session token
- */
-export const LogoutMobileSessionHeader = zod.object({
-  Authorization: zod
-    .string()
-    .optional()
-    .describe("Opaque session token — Bearer <sid>"),
-});
-
-export const LogoutMobileSessionResponse = zod.object({
-  success: zod.boolean(),
-});
-
-/**
- * @summary List all tasks for the current user
+ * @summary List tasks for the authenticated user
  */
 export const ListTasksQueryParams = zod.object({
-  status: zod.enum(["pending", "completed", "all"]).optional(),
+  status: zod.enum(["pending", "completed"]).optional(),
   priority: zod.enum(["low", "medium", "high"]).optional(),
-  category: zod.coerce.string().optional(),
   search: zod.coerce.string().optional(),
   sortBy: zod.enum(["createdAt", "dueDate", "priority", "title"]).optional(),
   sortOrder: zod.enum(["asc", "desc"]).optional(),
@@ -122,9 +82,8 @@ export const ListTasksResponse = zod.array(ListTasksResponseItem);
 /**
  * @summary Create a new task
  */
-
 export const CreateTaskBody = zod.object({
-  title: zod.string().min(1),
+  title: zod.string(),
   description: zod.string().optional(),
   status: zod.enum(["pending", "completed"]).optional(),
   priority: zod.enum(["low", "medium", "high"]).optional(),
@@ -133,7 +92,7 @@ export const CreateTaskBody = zod.object({
 });
 
 /**
- * @summary Get dashboard statistics for the current user
+ * @summary Get task statistics for the authenticated user
  */
 export const GetTaskStatsResponse = zod.object({
   total: zod.number(),
@@ -141,25 +100,21 @@ export const GetTaskStatsResponse = zod.object({
   pending: zod.number(),
   highPriority: zod.number(),
   completionRate: zod.number(),
-  byPriority: zod.object({
-    low: zod.number(),
-    medium: zod.number(),
-    high: zod.number(),
-  }),
-  byCategory: zod.array(
-    zod.object({
-      category: zod.string(),
-      count: zod.number(),
-    }),
-  ),
   overdue: zod.number(),
+  byPriority: zod.object({
+    high: zod.number().optional(),
+    medium: zod.number().optional(),
+    low: zod.number().optional(),
+  }),
 });
 
 /**
- * @summary Get recent tasks for the current user
+ * @summary Get recent tasks
  */
+export const getRecentTasksQueryLimitDefault = 5;
+
 export const GetRecentTasksQueryParams = zod.object({
-  limit: zod.coerce.number().optional(),
+  limit: zod.coerce.number().default(getRecentTasksQueryLimitDefault),
 });
 
 export const GetRecentTasksResponseItem = zod.object({
@@ -204,7 +159,7 @@ export const UpdateTaskParams = zod.object({
 });
 
 export const UpdateTaskBody = zod.object({
-  title: zod.string().min(1).optional(),
+  title: zod.string().optional(),
   description: zod.string().optional(),
   status: zod.enum(["pending", "completed"]).optional(),
   priority: zod.enum(["low", "medium", "high"]).optional(),
@@ -233,30 +188,31 @@ export const DeleteTaskParams = zod.object({
 });
 
 /**
- * @summary Get user profile
+ * @summary Get the current user profile
  */
 export const GetUserProfileResponse = zod.object({
   id: zod.string(),
-  name: zod.string().nullish(),
-  email: zod.string().nullish(),
-  avatar: zod.string().nullish(),
+  email: zod.string(),
+  firstName: zod.string().nullish(),
+  lastName: zod.string().nullish(),
   bio: zod.string().nullish(),
   createdAt: zod.coerce.date(),
 });
 
 /**
- * @summary Update user profile
+ * @summary Update the current user profile
  */
 export const UpdateUserProfileBody = zod.object({
-  name: zod.string().optional(),
+  firstName: zod.string().optional(),
+  lastName: zod.string().optional(),
   bio: zod.string().optional(),
 });
 
 export const UpdateUserProfileResponse = zod.object({
   id: zod.string(),
-  name: zod.string().nullish(),
-  email: zod.string().nullish(),
-  avatar: zod.string().nullish(),
+  email: zod.string(),
+  firstName: zod.string().nullish(),
+  lastName: zod.string().nullish(),
   bio: zod.string().nullish(),
   createdAt: zod.coerce.date(),
 });

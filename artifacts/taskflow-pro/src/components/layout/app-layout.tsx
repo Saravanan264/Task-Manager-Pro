@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/use-auth";
 import { LayoutDashboard, ListTodo, CheckSquare, Clock, User, Settings, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -19,6 +19,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { href: "/profile", label: "Profile", icon: User },
     { href: "/settings", label: "Settings", icon: Settings },
   ];
+
+  const displayName = user?.firstName
+    ? `${user.firstName} ${user.lastName || ""}`.trim()
+    : user?.email?.split("@")[0] || "User";
+
+  const initials = user?.firstName?.charAt(0) || user?.email?.charAt(0)?.toUpperCase() || "U";
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -85,12 +91,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 overflow-hidden">
               <div className="w-8 h-8 rounded-full bg-primary/10 text-primary text-sm font-semibold flex items-center justify-center shrink-0">
-                {user?.firstName?.charAt(0) || user?.email?.charAt(0)?.toUpperCase() || "U"}
+                {initials}
               </div>
               <div className="truncate">
-                <div className="text-sm font-medium truncate">
-                  {user?.firstName ? `${user.firstName} ${user.lastName || ""}`.trim() : user?.email || "User"}
-                </div>
+                <div className="text-sm font-medium truncate">{displayName}</div>
+                <div className="text-xs text-muted-foreground truncate">{user?.email}</div>
               </div>
             </div>
             <Button variant="ghost" size="icon" onClick={logout} title="Log out" data-testid="btn-logout">
